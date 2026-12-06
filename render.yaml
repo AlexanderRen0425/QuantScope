@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: quantscope-zackren
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: CACHE_TTL_REALTIME
+        value: "6"
+      - key: CACHE_TTL_SECTOR
+        value: "60"
+      - key: CACHE_TTL_KLINE
+        value: "1800"
+      - key: CORS_ORIGINS
+        value: "*"
