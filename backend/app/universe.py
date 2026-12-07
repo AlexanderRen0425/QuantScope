@@ -9,25 +9,35 @@ from typing import Dict, List, Optional
 # Commodities: cmd.GC, cmd.SI, cmd.CL, cmd.OIL, cmd.HG, cmd.NG, cmd.S, cmd.C, cmd.W
 
 INDICES: List[Dict] = [
-    # A-Share Indices
-    {"symbol": "sh000001", "name": "上证指数", "market": "A股", "sina": "sh000001", "em": "1.000001", "tencent": "sh000001", "base_price": 3380.0, "unit": "点"},
-    {"symbol": "sz399001", "name": "深证成指", "market": "A股", "sina": "sz399001", "em": "0.399001", "tencent": "sz399001", "base_price": 10720.0, "unit": "点"},
-    {"symbol": "sz399006", "name": "创业板指", "market": "A股", "sina": "sz399006", "em": "0.399006", "tencent": "sz399006", "base_price": 2235.0, "unit": "点"},
-    {"symbol": "sh000300", "name": "沪深300", "market": "A股", "sina": "sh000300", "em": "1.000300", "tencent": "sh000300", "base_price": 3960.0, "unit": "点"},
-    {"symbol": "sh000688", "name": "科创50", "market": "A股", "sina": "sh000688", "em": "1.000688", "tencent": "sh000688", "base_price": 1015.0, "unit": "点"},
-    # US Indices
-    {"symbol": "us.DJI", "name": "道琼斯工业", "market": "美股", "sina": "gb_dji", "em": "100.DJIA", "tencent": "usDJI", "base_price": 43800.0, "unit": "点"},
-    {"symbol": "us.IXIC", "name": "纳斯达克", "market": "美股", "sina": "gb_ixic", "em": "100.NDX", "tencent": "usIXIC", "base_price": 19150.0, "unit": "点"},
-    {"symbol": "us.INX", "name": "标普500", "market": "美股", "sina": "gb_inx", "em": "100.SPX", "tencent": "usINX", "base_price": 5980.0, "unit": "点"},
+    # A-Share Indices (Broad + Style + Dividend)
+    {"symbol": "sh000001", "name": "上证指数", "market": "A股", "sina": "sh000001", "em": "1.000001", "tencent": "sh000001", "base_price": 3618.0, "unit": "点"},
+    {"symbol": "sz399001", "name": "深证成指", "market": "A股", "sina": "sz399001", "em": "0.399001", "tencent": "sz399001", "base_price": 10700.0, "unit": "点"},
+    {"symbol": "sz399006", "name": "创业板指", "market": "A股", "sina": "sz399006", "em": "0.399006", "tencent": "sz399006", "base_price": 2350.0, "unit": "点"},
+    {"symbol": "sh000300", "name": "沪深300", "market": "A股", "sina": "sh000300", "em": "1.000300", "tencent": "sh000300", "base_price": 4005.0, "unit": "点"},
+    {"symbol": "sh000688", "name": "科创50", "market": "A股", "sina": "sh000688", "em": "1.000688", "tencent": "sh000688", "base_price": 1360.0, "unit": "点"},
+    {"symbol": "sh000016", "name": "上证50", "market": "A股", "sina": "sh000016", "em": "1.000016", "tencent": "sh000016", "base_price": 2822.0, "unit": "点"},
+    {"symbol": "sh000905", "name": "中证500", "market": "A股", "sina": "sh000905", "em": "1.000905", "tencent": "sh000905", "base_price": 6355.0, "unit": "点"},
+    {"symbol": "sh000852", "name": "中证1000", "market": "A股", "sina": "sh000852", "em": "1.000852", "tencent": "sh000852", "base_price": 6800.0, "unit": "点"},
+    {"symbol": "sh000922", "name": "中证红利", "market": "A股", "sina": "sh000922", "em": "1.000922", "tencent": "sh000922", "base_price": 5450.0, "unit": "点"},
+    {"symbol": "sh000012", "name": "上证国债指数", "market": "A股", "sina": "sh000012", "em": "1.000012", "tencent": "sh000012", "base_price": 232.9, "unit": "点"},
+    # US & Global Equity Indices
+    {"symbol": "us.DJI", "name": "道琼斯工业", "market": "美股", "sina": "gb_dji", "em": "100.DJIA", "tencent": "usDJI", "base_price": 50760.0, "unit": "点"},
+    {"symbol": "us.IXIC", "name": "纳斯达克", "market": "美股", "sina": "gb_ixic", "em": "100.NDX", "tencent": "usIXIC", "base_price": 24186.0, "unit": "点"},
+    {"symbol": "us.INX", "name": "标普500", "market": "美股", "sina": "gb_inx", "em": "100.SPX", "tencent": "usINX", "base_price": 7297.0, "unit": "点"},
+    {"symbol": "hk.HSI", "name": "恒生指数", "market": "全球指数", "sina": "rt_hkHSI", "tencent": "hkHSI", "base_price": 22500.0, "unit": "点"},
+    {"symbol": "hk.HSTECH", "name": "恒生科技", "market": "全球指数", "sina": "rt_hkHSTECH", "tencent": "hkHSTECH", "base_price": 5200.0, "unit": "点"},
+    {"symbol": "glb.NKY", "name": "日经225", "market": "全球指数", "sina": "znb_NKY", "base_price": 59623.0, "unit": "点"},
+    {"symbol": "glb.DAX", "name": "德国DAX30", "market": "全球指数", "sina": "znb_DAX", "base_price": 25920.0, "unit": "点"},
+    {"symbol": "glb.UKX", "name": "英国富时100", "market": "全球指数", "sina": "znb_UKX", "base_price": 10989.0, "unit": "点"},
     # Global Commodities
-    {"symbol": "cmd.GC", "name": "COMEX黄金", "market": "大宗商品", "sina": "hf_GC", "sina_hist": "GC", "base_price": 2685.0, "unit": "美元/盎司"},
-    {"symbol": "cmd.SI", "name": "COMEX白银", "market": "大宗商品", "sina": "hf_SI", "sina_hist": "SI", "base_price": 31.4, "unit": "美元/盎司"},
-    {"symbol": "cmd.CL", "name": "WTI原油", "market": "大宗商品", "sina": "hf_CL", "sina_hist": "CL", "base_price": 70.5, "unit": "美元/桶"},
-    {"symbol": "cmd.OIL", "name": "布伦特原油", "market": "大宗商品", "sina": "hf_OIL", "sina_hist": "OIL", "base_price": 74.2, "unit": "美元/桶"},
-    {"symbol": "cmd.HG", "name": "COMEX铜", "market": "大宗商品", "sina": "hf_HG", "sina_hist": "HG", "base_price": 4.22, "unit": "美元/磅"},
-    {"symbol": "cmd.NG", "name": "NYMEX天然气", "market": "大宗商品", "sina": "hf_NG", "sina_hist": "NG", "base_price": 3.15, "unit": "美元/百万英热"},
-    {"symbol": "cmd.S", "name": "CBOT大豆", "market": "大宗商品", "sina": "hf_S", "sina_hist": "S", "base_price": 1012.0, "unit": "美分/蒲式耳"},
-    {"symbol": "cmd.C", "name": "CBOT玉米", "market": "大宗商品", "sina": "hf_C", "sina_hist": "C", "base_price": 438.0, "unit": "美分/蒲式耳"},
+    {"symbol": "cmd.GC", "name": "COMEX黄金", "market": "大宗商品", "sina": "hf_GC", "sina_hist": "GC", "base_price": 3820.0, "unit": "美元/盎司"},
+    {"symbol": "cmd.SI", "name": "COMEX白银", "market": "大宗商品", "sina": "hf_SI", "sina_hist": "SI", "base_price": 46.5, "unit": "美元/盎司"},
+    {"symbol": "cmd.CL", "name": "WTI原油", "market": "大宗商品", "sina": "hf_CL", "sina_hist": "CL", "base_price": 82.9, "unit": "美元/桶"},
+    {"symbol": "cmd.OIL", "name": "布伦特原油", "market": "大宗商品", "sina": "hf_OIL", "sina_hist": "OIL", "base_price": 90.8, "unit": "美元/桶"},
+    {"symbol": "cmd.HG", "name": "COMEX铜", "market": "大宗商品", "sina": "hf_HG", "sina_hist": "HG", "base_price": 567.8, "unit": "美分/磅"},
+    {"symbol": "cmd.NG", "name": "NYMEX天然气", "market": "大宗商品", "sina": "hf_NG", "sina_hist": "NG", "base_price": 3.55, "unit": "美元/百万英热"},
+    {"symbol": "cmd.S", "name": "CBOT大豆", "market": "大宗商品", "sina": "hf_S", "sina_hist": "S", "base_price": 1258.0, "unit": "美分/蒲式耳"},
+    {"symbol": "cmd.C", "name": "CBOT玉米", "market": "大宗商品", "sina": "hf_C", "sina_hist": "C", "base_price": 460.0, "unit": "美分/蒲式耳"},
 ]
 
 A_SHARES: List[Dict] = [

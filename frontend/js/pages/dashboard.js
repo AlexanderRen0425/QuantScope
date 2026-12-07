@@ -39,6 +39,35 @@ function IndexCard({ item, prevPrice, onSelect }) {
   `;
 }
 
+function MacroCard({ item }) {
+  const positive = Number(item.change) >= 0;
+  const chgText = item.change_unit === "BP"
+    ? `${item.change >= 0 ? "+" : ""}${Number(item.change).toFixed(2)} BP`
+    : `${item.change >= 0 ? "+" : ""}${fmtPrice(item.change, item.symbol === "fx.USDCNH" ? 4 : 3)}`;
+  return html`
+    <div className="index-card" style=${{ cursor: "default" }}>
+      <div className="index-card-top">
+        <div>
+          <div className="index-name">${item.name}</div>
+          <div className="index-code">${item.group} · ${item.timestamp?.slice(0, 10) || ""}</div>
+        </div>
+        <span className=${pillClass(item.change)}>${chgText}</span>
+      </div>
+      <div style=${{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
+        <div>
+          <div className=${`index-price num ${pctClass(item.change)}`} style=${{ fontSize: 19 }}>
+            ${item.unit === "%" ? `${Number(item.price).toFixed(3)}%` : fmtPrice(item.price, item.symbol === "fx.USDCNH" ? 4 : 2)}
+          </div>
+          <div className="index-meta num" style=${{ color: "var(--text-muted)", marginTop: 2 }}>
+            <span>${item.unit === "%" ? "到期收益率" : (item.unit || "实时汇率")}</span>
+          </div>
+        </div>
+        ${item.sparkline?.length > 1 && html`<${Sparkline} data=${item.sparkline} positive=${positive} />`}
+      </div>
+    </div>
+  `;
+}
+
 export function DashboardPage() {
   const { openQuote, refreshTick, colorMode, theme, setDataStatus } = React.useContext(AppContext);
   const [data, setData] = React.useState(null);
@@ -165,10 +194,10 @@ export function DashboardPage() {
         </div>
       `}
 
-      <!-- A 股核心指数 -->
+      <!-- A 股核心指数（扩展至 10 大宽基/风格/红利/国债指数） -->
       <div className="card">
         <div className="card-header">
-          <h2 className="card-title">A 股核心指数 <span className="pill pill-neutral">沪深 · 创业板 · 科创</span></h2>
+          <h2 className="card-title">A 股核心与风格指数 <span className="pill pill-neutral">宽基 · 大小盘 · 红利 · 国债</span></h2>
           <span className="card-subtitle">点击卡片查看 K 线与技术指标</span>
         </div>
         <div className="grid-auto-cards">
@@ -178,7 +207,20 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <!-- 美股 + 大宗商品 -->
+      <!-- 中美国债收益率与宏观汇率 -->
+      ${data?.bonds_macro?.length > 0 && html`
+        <div className="card">
+          <div className="card-header">
+            <h2 className="card-title">中美国债收益率与宏观汇率 <span className="pill pill-accent">2Y / 10Y / 30Y · 中美利差 · 汇率</span></h2>
+            <span className="card-subtitle">无风险利率锚点与跨市场资金定价风向标（变动单位 BP = 0.01%）</span>
+          </div>
+          <div className="grid-auto-cards">
+            ${data.bonds_macro.map((item) => html`<${MacroCard} key=${item.symbol} item=${item} />`)}
+          </div>
+        </div>
+      `}
+
+      <!-- 美股 + 港股与亚欧全球指数 -->
       <div className="grid-2">
         <div className="card">
           <div className="card-header">
@@ -194,14 +236,27 @@ export function DashboardPage() {
 
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">大宗商品实时行情 <span className="pill pill-neutral">贵金属 · 能源 · 农产品</span></h2>
-            <span className="card-subtitle">COMEX / NYMEX / CBOT</span>
+            <h2 className="card-title">港股与亚欧核心指数 <span className="pill pill-neutral">恒生 · 日经 · 欧股</span></h2>
+            <span className="card-subtitle">全球股市联动追踪</span>
           </div>
           <div className="grid-auto-cards">
-            ${(data?.commodities || []).map(
-              (item) => html`<${IndexCard} key=${item.symbol} item=${item} prevPrice=${prevPricesRef.current[item.symbol]} onSelect=${openQuote} />`
+            ${(data?.global_indices || []).map(
+              (item) => html`<${IndexCard} key=${item.symbol} item=${item} prevPrice=${prevPricesRef.current[item.symbol]} onSelect=${item.symbol.startsWith("hk.") ? openQuote : () => {}} />`
             )}
           </div>
+        </div>
+      </div>
+
+      <!-- 大宗商品实时行情 -->
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title">大宗商品实时行情 <span className="pill pill-neutral">贵金属 · 能源 · 工业金属 · 农产品</span></h2>
+          <span className="card-subtitle">COMEX / NYMEX / CBOT · 点击查看多年期走势</span>
+        </div>
+        <div className="grid-auto-cards">
+          ${(data?.commodities || []).map(
+            (item) => html`<${IndexCard} key=${item.symbol} item=${item} prevPrice=${prevPricesRef.current[item.symbol]} onSelect=${openQuote} />`
+          )}
         </div>
       </div>
 

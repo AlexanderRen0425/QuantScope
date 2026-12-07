@@ -95,6 +95,16 @@ export function CapitalFlowPage() {
 
   return html`
     <div style=${{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="card" style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div>
+          <h2 className="card-title">
+            主力资金流向与北向统计
+            <span className="pill pill-warn">仅限 A 股市场</span>
+          </h2>
+          <div className="card-subtitle">本板块数据仅覆盖中国 A 股（沪深主板/创业板/科创板），追踪主力超大单/大单净流入及沪深股通日度成交</div>
+        </div>
+      </div>
+
       <div className="takeaway-box">
         <div><strong>资金面解读：</strong>${data?.takeaway}</div>
       </div>

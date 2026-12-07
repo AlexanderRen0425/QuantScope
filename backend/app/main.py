@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
-from .routers import factor, market, quote, sector, strategy
+from .routers import factor, market, news, quote, sector, strategy
 from .services.market_data import get_api_key_status
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -52,6 +52,7 @@ app.include_router(quote.router)
 app.include_router(strategy.router)
 app.include_router(sector.router)
 app.include_router(factor.router)
+app.include_router(news.router)
 
 
 @app.get("/api/health")

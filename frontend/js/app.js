@@ -8,17 +8,21 @@ import { StrategyBacktestPage } from "./pages/strategy.js";
 import { SectorPage } from "./pages/sector.js";
 import { CapitalFlowPage } from "./pages/capital.js";
 import { FactorPage } from "./pages/factor.js";
+import { NewsSentimentPage } from "./pages/news.js";
+import { GuidePage } from "./pages/guide.js";
 
 const React = window.React;
 const ReactDOM = window.ReactDOM;
 
 const NAV_ITEMS = [
-  { id: "dashboard", label: "看板", desc: "多市场行情总览", icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
-  { id: "quote", label: "行情", desc: "K线与技术指标", icon: "M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z" },
-  { id: "strategy", label: "策略回测", desc: "8套策略与回测", icon: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" },
-  { id: "sector", label: "概念行业", desc: "概念与申万行业", icon: "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" },
-  { id: "capital", label: "资金流向", desc: "主力与北向统计", icon: "M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" },
-  { id: "factor", label: "因子分析", desc: "IC与分组收益", icon: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z" },
+  { id: "dashboard", label: "看板", badge: "", icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
+  { id: "quote", label: "行情", badge: "", icon: "M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z" },
+  { id: "strategy", label: "策略回测", badge: "", icon: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" },
+  { id: "sector", label: "概念行业", badge: "仅A股", icon: "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" },
+  { id: "capital", label: "资金流向", badge: "仅A股", icon: "M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" },
+  { id: "factor", label: "因子分析", badge: "", icon: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z" },
+  { id: "news", label: "新闻情绪", badge: "", icon: "M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14H6v-2h5v2zm7-4H6v-2h12v2zm0-4H6V7h12v2z" },
+  { id: "guide", label: "使用说明", badge: "", icon: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z" },
 ];
 
 function GlobalSearch() {
@@ -111,6 +115,8 @@ function AppShell() {
       case "sector": return html`<${SectorPage} />`;
       case "capital": return html`<${CapitalFlowPage} />`;
       case "factor": return html`<${FactorPage} />`;
+      case "news": return html`<${NewsSentimentPage} />`;
+      case "guide": return html`<${GuidePage} />`;
       default: return html`<${DashboardPage} />`;
     }
   };
@@ -140,8 +146,9 @@ function AppShell() {
                 <span className="nav-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d=${item.icon} /></svg>
                 </span>
-                <div>
-                  <div>${item.label}</div>
+                <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", flex: 1, gap: 6 }}>
+                  <span>${item.label}</span>
+                  ${item.badge && html`<span style=${{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: "var(--warn-bg)", color: "var(--warn-color)", fontWeight: 600 }}>${item.badge}</span>`}
                 </div>
               </button>
             `

@@ -270,22 +270,230 @@ def _parse_sina_commodity(line: str, info: Dict[str, Any]) -> Optional[Dict[str,
     }
 
 
+def _parse_sina_global_index(line: str, info: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    m = re.search(r'"(.*)"', line)
+    if not m or not m.group(1):
+        return None
+    parts = m.group(1).split(",")
+    if len(parts) < 10:
+        return None
+    price = _safe_float(parts[1])
+    if price <= 0:
+        return None
+    change = _safe_float(parts[2])
+    pct = _safe_float(parts[3])
+    prev_close = _safe_float(parts[9], price - change)
+    date_part = parts[6] if len(parts) > 6 and parts[6] else datetime.now().strftime("%Y-%m-%d")
+    time_part = parts[7] if len(parts) > 7 and parts[7] else datetime.now().strftime("%H:%M:%S")
+    return {
+        "symbol": info["symbol"],
+        "name": info["name"],
+        "market": info["market"],
+        "sector": info["market"],
+        "price": round(price, 2),
+        "prev_close": round(prev_close, 2),
+        "open": round(_safe_float(parts[8], price), 2),
+        "high": round(_safe_float(parts[10], price), 2) if len(parts) > 10 else round(price, 2),
+        "low": round(_safe_float(parts[11], price), 2) if len(parts) > 11 else round(price, 2),
+        "change": round(change, 2),
+        "pct_change": round(pct, 2),
+        "volume": 0,
+        "amount": 0.0,
+        "turnover_rate": 0.0,
+        "pe": 0.0,
+        "pb": 0.0,
+        "market_cap": 0.0,
+        "unit": info.get("unit", "点"),
+        "bids": [],
+        "asks": [],
+        "timestamp": f"{date_part} {time_part}",
+        "source": "sina",
+    }
+
+
+def fetch_macro_bonds_fx() -> Dict[str, Any]:
+    """Fetch China & US Treasury yields (2Y/10Y/30Y), CN-US 10Y spread, DXY, USD/CNH & CN 10Y Bond Futures."""
+    cache_key = "macro:bonds_fx"
+    cached = cache.get(cache_key)
+    if cached:
+        return cached.value
+
+    items: List[Dict[str, Any]] = []
+    source = "live"
+
+    with httpx.Client(timeout=8.0, headers=DEFAULT_HEADERS, follow_redirects=True) as client:
+        # 1. China & US Treasury yields from Eastmoney Datacenter (official ChinaBond / US Treasury daily yields)
+        try:
+            url = (
+                "https://datacenter-web.eastmoney.com/api/data/v1/get?"
+                "reportName=RPTA_WEB_TREASURYYIELD&"
+                "columns=SOLAR_DATE,EMM00588704,EMM00166466,EMM00166469,EMG00001306,EMG00001310,EMG00001312&"
+                "sortColumns=SOLAR_DATE&sortTypes=-1&pageSize=30"
+            )
+            r = client.get(url)
+            if r.status_code == 200:
+                rows = r.json().get("result", {}).get("data") or []
+
+                def _extract_yield(col: str):
+                    vals = [(row["SOLAR_DATE"][:10], _safe_float(row.get(col), -999.0)) for row in rows if row.get(col) is not None]
+                    vals = [(d, v) for d, v in vals if v > -900]
+                    if not vals:
+                        return None
+                    latest_d, latest_v = vals[0]
+                    prev_v = vals[1][1] if len(vals) > 1 else latest_v
+                    diff = latest_v - prev_v
+                    pct = (diff / prev_v * 100.0) if prev_v != 0 else 0.0
+                    spark = [round(v, 4) for _, v in reversed(vals[:24])]
+                    return latest_d, round(latest_v, 3), round(diff, 4), round(pct, 2), spark
+
+                bond_defs = [
+                    ("macro.CN10Y", "中国10年期国债收益率", "EMM00166466", "中债利率"),
+                    ("macro.CN2Y", "中国2年期国债收益率", "EMM00588704", "中债利率"),
+                    ("macro.CN30Y", "中国30年期国债收益率", "EMM00166469", "中债利率"),
+                    ("macro.US10Y", "美国10年期国债收益率", "EMG00001310", "美债利率"),
+                    ("macro.US2Y", "美国2年期国债收益率", "EMG00001306", "美债利率"),
+                    ("macro.US30Y", "美国30年期国债收益率", "EMG00001312", "美债利率"),
+                ]
+                extracted_map: Dict[str, Any] = {}
+                for sym, name, col, grp in bond_defs:
+                    ex = _extract_yield(col)
+                    if ex:
+                        dt, val, diff, pct, spark = ex
+                        extracted_map[sym] = (dt, val, diff, spark)
+                        items.append({
+                            "symbol": sym,
+                            "name": name,
+                            "group": grp,
+                            "price": val,
+                            "change": round(diff * 100.0, 2),  # in BP
+                            "pct_change": pct,
+                            "unit": "%",
+                            "change_unit": "BP",
+                            "sparkline": spark,
+                            "timestamp": dt,
+                            "clickable": False,
+                        })
+
+                if "macro.CN10Y" in extracted_map and "macro.US10Y" in extracted_map:
+                    cn_dt, cn10, cn_d, cn_sp = extracted_map["macro.CN10Y"]
+                    _, us10, us_d, us_sp = extracted_map["macro.US10Y"]
+                    spread = round(cn10 - us10, 3)
+                    sp_diff_bp = round((cn_d - us_d) * 100.0, 2)
+                    n_min = min(len(cn_sp), len(us_sp))
+                    sp_spark = [round(cn_sp[-n_min + i] - us_sp[-n_min + i], 3) for i in range(n_min)] if n_min > 1 else []
+                    items.append({
+                        "symbol": "macro.CNUS10Y",
+                        "name": "中美10年期国债利差",
+                        "group": "跨国利差",
+                        "price": spread,
+                        "change": sp_diff_bp,
+                        "pct_change": round((cn_d - us_d) * 100.0, 2),
+                        "unit": "%",
+                        "change_unit": "BP",
+                        "sparkline": sp_spark,
+                        "timestamp": cn_dt,
+                        "clickable": False,
+                    })
+        except Exception:
+            pass
+
+        # 2. DXY, Offshore RMB USD/CNH, and China 10Y Treasury Futures from Sina
+        try:
+            r_fx = client.get("https://hq.sinajs.cn/list=DINIW,fx_susdcnh,nf_T0")
+            if r_fx.status_code == 200:
+                for line in r_fx.text.splitlines():
+                    m = re.match(r'var hq_str_([a-zA-Z0-9_]+)="(.*)"', line.strip())
+                    if not m or not m.group(2):
+                        continue
+                    code, body = m.group(1), m.group(2)
+                    p = body.split(",")
+                    if code == "DINIW" and len(p) >= 9:
+                        price = _safe_float(p[1])
+                        prev_c = _safe_float(p[3], price)
+                        chg = price - prev_c
+                        pct = (chg / prev_c * 100.0) if prev_c > 0 else 0.0
+                        items.append({
+                            "symbol": "fx.DXY",
+                            "name": "美元指数 (DXY)",
+                            "group": "宏观汇率",
+                            "price": round(price, 3),
+                            "change": round(chg, 3),
+                            "pct_change": round(pct, 2),
+                            "unit": "点",
+                            "change_unit": "",
+                            "sparkline": [],
+                            "timestamp": f"{p[-1]} {p[0]}",
+                            "clickable": False,
+                        })
+                    elif code == "fx_susdcnh" and len(p) >= 9:
+                        price = _safe_float(p[1])
+                        prev_c = _safe_float(p[3], price)
+                        chg = price - prev_c
+                        pct = (chg / prev_c * 100.0) if prev_c > 0 else 0.0
+                        items.append({
+                            "symbol": "fx.USDCNH",
+                            "name": "离岸人民币 (USD/CNH)",
+                            "group": "宏观汇率",
+                            "price": round(price, 4),
+                            "change": round(chg, 4),
+                            "pct_change": round(pct, 2),
+                            "unit": "",
+                            "change_unit": "",
+                            "sparkline": [],
+                            "timestamp": f"{p[-1]} {p[0]}",
+                            "clickable": False,
+                        })
+                    elif code == "nf_T0" and len(p) >= 15:
+                        price = _safe_float(p[3]) or _safe_float(p[0])
+                        prev_c = _safe_float(p[13], price)
+                        chg = price - prev_c
+                        pct = (chg / prev_c * 100.0) if prev_c > 0 else 0.0
+                        items.append({
+                            "symbol": "fut.T0",
+                            "name": "10年期国债期货主连",
+                            "group": "国债期货",
+                            "price": round(price, 3),
+                            "change": round(chg, 3),
+                            "pct_change": round(pct, 2),
+                            "unit": "元",
+                            "change_unit": "",
+                            "sparkline": [],
+                            "timestamp": _now_str(),
+                            "clickable": False,
+                        })
+        except Exception:
+            pass
+
+    if not items:
+        source = "fallback"
+        items = [
+            {"symbol": "macro.CN10Y", "name": "中国10年期国债收益率", "group": "中债利率", "price": 1.55, "change": -0.9, "pct_change": -0.6, "unit": "%", "change_unit": "BP", "sparkline": [1.62, 1.60, 1.58, 1.56, 1.55], "timestamp": _now_str(), "clickable": False},
+            {"symbol": "macro.US10Y", "name": "美国10年期国债收益率", "group": "美债利率", "price": 4.95, "change": 2.1, "pct_change": 0.4, "unit": "%", "change_unit": "BP", "sparkline": [4.82, 4.86, 4.90, 4.93, 4.95], "timestamp": _now_str(), "clickable": False},
+            {"symbol": "fx.DXY", "name": "美元指数 (DXY)", "group": "宏观汇率", "price": 104.73, "change": -0.21, "pct_change": -0.2, "unit": "点", "change_unit": "", "sparkline": [], "timestamp": _now_str(), "clickable": False},
+            {"symbol": "fx.USDCNH", "name": "离岸人民币 (USD/CNH)", "group": "宏观汇率", "price": 6.666, "change": 0.001, "pct_change": 0.02, "unit": "", "change_unit": "", "sparkline": [], "timestamp": _now_str(), "clickable": False},
+        ]
+
+    payload = {"items": items, "source": source, "updated_at": _now_str()}
+    cache.set(cache_key, payload, ttl=120, source=source)
+    return payload
+
+
 def fetch_quotes_batch(symbols: List[str]) -> Tuple[Dict[str, Dict[str, Any]], str]:
-    """Fetch real-time quotes for a mixed list of A-share, US, and Commodity symbols."""
+    """Fetch real-time quotes for a mixed list of A-share, HK, Global, US, and Commodity symbols."""
     uniq = list(dict.fromkeys(symbols))
     cache_key = "quotes:" + hashlib.md5(",".join(sorted(uniq)).encode()).hexdigest()
     cached = cache.get(cache_key)
     if cached:
         return cached.value, cached.source
 
-    a_infos = []
+    tc_infos = []
     sina_infos = []
     for sym in uniq:
         info = get_symbol_info(sym)
         if not info:
             continue
-        if info["market"] == "A股":
-            a_infos.append(info)
+        if info["market"] == "A股" or info["symbol"].startswith("hk."):
+            tc_infos.append(info)
         else:
             sina_infos.append(info)
 
@@ -293,10 +501,10 @@ def fetch_quotes_batch(symbols: List[str]) -> Tuple[Dict[str, Dict[str, Any]], s
     live_hits = 0
 
     with httpx.Client(timeout=8.0, headers=DEFAULT_HEADERS, follow_redirects=True) as client:
-        # 1. Fetch A-shares in batches via Tencent Finance (richer: PE/PB/mcap/orderbook)
-        if a_infos:
-            for i in range(0, len(a_infos), 40):
-                chunk = a_infos[i : i + 40]
+        # 1. Fetch A-shares & HK indices in batches via Tencent Finance
+        if tc_infos:
+            for i in range(0, len(tc_infos), 40):
+                chunk = tc_infos[i : i + 40]
                 q_str = ",".join(c["tencent"] for c in chunk)
                 by_tc = {c["tencent"]: c for c in chunk}
                 try:
@@ -312,7 +520,7 @@ def fetch_quotes_batch(symbols: List[str]) -> Tuple[Dict[str, Dict[str, Any]], s
                 except Exception:
                     pass
 
-        # 2. Fetch US & Commodities via Sina Finance (gb_* and hf_*)
+        # 2. Fetch US, Global (znb_*) & Commodities (hf_*) via Sina Finance
         if sina_infos:
             for i in range(0, len(sina_infos), 40):
                 chunk = sina_infos[i : i + 40]
@@ -325,11 +533,12 @@ def fetch_quotes_batch(symbols: List[str]) -> Tuple[Dict[str, Dict[str, Any]], s
                             m = re.match(r"var hq_str_([a-zA-Z0-9_]+)=", line.strip())
                             if m and m.group(1) in by_sina:
                                 info = by_sina[m.group(1)]
-                                parsed = (
-                                    _parse_sina_us(line, info)
-                                    if info["market"] == "美股"
-                                    else _parse_sina_commodity(line, info)
-                                )
+                                if info["market"] == "美股":
+                                    parsed = _parse_sina_us(line, info)
+                                elif info["sina"].startswith("znb_"):
+                                    parsed = _parse_sina_global_index(line, info)
+                                else:
+                                    parsed = _parse_sina_commodity(line, info)
                                 if parsed:
                                     result[parsed["symbol"]] = parsed
                                     live_hits += 1
@@ -402,12 +611,14 @@ def fetch_kline(
         bars, source = cached.value, cached.source
     else:
         with httpx.Client(timeout=10.0, headers=DEFAULT_HEADERS, follow_redirects=True) as client:
-            if info["market"] == "A股":
+            if info["market"] == "A股" or info["symbol"].startswith("hk."):
                 bars, source = _fetch_a_kline(client, info, period, fetch_count)
             elif info["market"] == "美股":
                 bars, source = _fetch_us_kline(client, info, period, fetch_count)
-            else:
+            elif info["market"] == "大宗商品":
                 bars, source = _fetch_commodity_kline(client, info, period, fetch_count)
+            else:
+                bars, source = [], "fallback"
 
         if not bars:
             stale = cache.get_stale(cache_key)

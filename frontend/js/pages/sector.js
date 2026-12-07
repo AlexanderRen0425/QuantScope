@@ -140,8 +140,11 @@ export function SectorPage() {
     <div style=${{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="card" style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h2 className="card-title">概念板块与申万行业分析</h2>
-          <div className="card-subtitle">热门主线热力图下钻 · 申万行业估值分位（PE/PB）与轮动强度监控</div>
+          <h2 className="card-title">
+            概念板块与申万行业分析
+            <span className="pill pill-warn">仅限 A 股市场</span>
+          </h2>
+          <div className="card-subtitle">数据范围仅覆盖中国 A 股 · 热门概念热力图成分股下钻 · 申万一级行业估值分位（PE/PB）与轮动强度</div>
         </div>
         <div className="tabs">
           <button className=${`tab-btn ${tab === "concepts" ? "active" : ""}`} onClick=${() => setTab("concepts")}>概念板块分析</button>
