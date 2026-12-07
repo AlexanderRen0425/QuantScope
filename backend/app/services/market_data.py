@@ -601,7 +601,7 @@ def fetch_kline(
         raise ValueError(f"Unsupported symbol: {symbol}")
 
     norm_sym = info["symbol"]
-    fetch_count = max(limit, 1300) if period == "day" else max(limit, 500)
+    fetch_count = (max(limit, 1300) if limit > 640 else max(limit, 500)) if period == "day" else max(limit, 500)
     cache_key = f"kline:{norm_sym}:{period}:{fetch_count}"
     cached = cache.get(cache_key)
     bars: List[Dict[str, Any]] = []

@@ -47,6 +47,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def add_cache_headers(request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.endswith(".html") or path.startswith(("/js/", "/css/")):
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    elif path.startswith("/vendor/"):
+        response.headers["Cache-Control"] = "public, max-age=604800"
+    return response
+
 app.include_router(market.router)
 app.include_router(quote.router)
 app.include_router(strategy.router)

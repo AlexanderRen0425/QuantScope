@@ -2,14 +2,14 @@
 import { html, AppProvider, AppContext } from "./state.js";
 import { apiGet, sourceLabel } from "./api.js";
 import { DisclaimerBanner } from "./components/charts.js";
-import { DashboardPage } from "./pages/dashboard.js";
-import { QuotePage } from "./pages/quote.js";
-import { StrategyBacktestPage } from "./pages/strategy.js";
-import { SectorPage } from "./pages/sector.js";
-import { CapitalFlowPage } from "./pages/capital.js";
-import { FactorPage } from "./pages/factor.js";
-import { NewsSentimentPage } from "./pages/news.js";
-import { GuidePage } from "./pages/guide.js";
+import { DashboardPage } from "./pages/dashboard.js?v=2.0.1";
+import { QuotePage } from "./pages/quote.js?v=2.0.1";
+import { StrategyBacktestPage } from "./pages/strategy.js?v=2.0.1";
+import { SectorPage } from "./pages/sector.js?v=2.0.1";
+import { CapitalFlowPage } from "./pages/capital.js?v=2.0.1";
+import { FactorPage } from "./pages/factor.js?v=2.0.1";
+import { NewsSentimentPage } from "./pages/news.js?v=2.0.1";
+import { GuidePage } from "./pages/guide.js?v=2.0.1";
 
 const React = window.React;
 const ReactDOM = window.ReactDOM;
